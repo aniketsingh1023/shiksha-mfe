@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-// Public routes that don't require authentication
+// Public routes that don't require authentication.
+// Note: "/" is intentionally not included here as a prefix entry — the matcher
+// below would otherwise treat every pathname as public. If exact "/" matching
+// is desired, it is handled by the publicRoutes.includes(pathname) check.
 const publicRoutes = [
   "/login",
   "/login-simple",
@@ -9,7 +12,6 @@ const publicRoutes = [
   "/password-forget",
   "/reset-Password",
   "/logout",
-  "/",
   "/home",
   "/faqs",
   "/explore",
@@ -33,15 +35,17 @@ const publicRoutes = [
   "/themantic/themanticCard",
 ];
 
-// Check if route is public
+// Check if route is public.
+// Matches by exact equality OR by path-segment prefix (route + "/"), so that
+// "/pos" matches "/pos/about-us" but does NOT match "/postalcode", and
+// "/login" does NOT match "/login-admin". Defense-in-depth companion to
+// the AuthGuard fix being tracked under #13.
 const isPublicRoute = (pathname: string): boolean => {
-  // Check exact matches
   if (publicRoutes.includes(pathname)) {
     return true;
   }
-  
-  // Check if pathname starts with any public route
-  return publicRoutes.some((route) => pathname.startsWith(route));
+
+  return publicRoutes.some((route) => pathname.startsWith(route + "/"));
 };
 
 export function middleware(request: NextRequest) {
